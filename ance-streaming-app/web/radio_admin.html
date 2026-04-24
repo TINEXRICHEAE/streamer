@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ance Radio — Admin</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --accent  : #FF6B35;
+    --accent2 : #FFa060;
+    --bg      : #0d0a07;
+    --surface : #15120a;
+    --surface2: #1e180e;
+    --border  : #2e2010;
+    --text    : #f0e8df;
+    --muted   : #907060;
+    --danger  : #ef5350;
+    --success : #66bb6a;
+  }
+
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ── Nav ── */
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: .8rem 1.5rem;
+    background: #0d0a07ee; backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  nav .brand { font-weight: 800; font-size: 1rem; color: var(--accent); }
+  nav .nav-links a {
+    color: var(--muted); text-decoration: none; font-size: .85rem; margin-left: 1.2rem;
+    transition: color .15s;
+  }
+  nav .nav-links a:hover { color: var(--text); }
+  .refresh-btn {
+    background: none; border: 1px solid var(--border);
+    color: var(--muted); cursor: pointer; border-radius: 6px;
+    padding: .3em .9em; font-size: .8rem;
+    transition: border-color .15s, color .15s;
+    margin-left: 1.2rem;
+  }
+  .refresh-btn:hover { border-color: var(--accent); color: var(--text); }
+
+  /* ── Layout ── */
+  .page { max-width: 1100px; margin: 0 auto; padding: 2rem 1.2rem; }
+
+  h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: .25rem; }
+  .subtitle { color: var(--muted); font-size: .85rem; }
+
+  /* ── Stat cards ── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 1rem; margin: 1.8rem 0;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.1rem 1rem;
+  }
+  .stat-label { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+  .stat-value { font-size: 2rem; font-weight: 800; margin-top: .3rem; color: var(--accent); }
+  .stat-card.ok   .stat-value { color: var(--success); }
+  .stat-card.warn .stat-value { color: var(--accent); }
+  .stat-card.neu  .stat-value { color: var(--text); }
+
+  /* ── Section headers ── */
+  .section { margin-top: 2.2rem; }
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: .8rem;
+  }
+  .section-title { font-size: 1rem; font-weight: 700; }
+
+  /* ── Tables ── */
+  .table-wrap {
+    border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { background: var(--surface2); }
+  th {
+    text-align: left; font-size: .72rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .5px;
+    color: var(--muted); padding: .75rem 1rem;
+  }
+  td { padding: .7rem 1rem; font-size: .85rem; border-top: 1px solid var(--border); }
+  tr:hover td { background: var(--surface2); }
+
+  /* ── Badges ── */
+  .badge {
+    display: inline-block; font-size: .68rem; font-weight: 600;
+    padding: .2em .7em; border-radius: 999px;
+  }
+  .badge.green { background: #66bb6a20; color: var(--success); }
+  .badge.orange { background: #FF6B3520; color: var(--accent); }
+  .badge.red    { background: #ef535020; color: var(--danger); }
+  .badge.grey   { background: #ffffff14; color: var(--muted); }
+
+  /* ── Action buttons ── */
+  .btn-kick {
+    background: none; border: 1px solid #ef535040;
+    color: var(--danger); cursor: pointer; border-radius: 6px;
+    padding: .25em .7em; font-size: .75rem;
+    transition: background .15s, border-color .15s;
+  }
+  .btn-kick:hover { background: #ef535018; border-color: var(--danger); }
+  .btn-kick:disabled { opacity: .35; cursor: default; }
+
+  /* ── Empty state ── */
+  .empty { padding: 2.5rem; text-align: center; color: var(--muted); font-size: .85rem; }
+
+  /* ── Error banner ── */
+  .error-banner {
+    background: #ef535014; border: 1px solid #ef535040;
+    border-radius: 8px; padding: .75rem 1rem; margin-bottom: 1rem;
+    font-size: .83rem; color: #ef9090; display: none;
+  }
+  .error-banner.visible { display: block; }
+
+  /* ── Mount row actions ── */
+  .btn-sm {
+    background: none; border: 1px solid var(--border);
+    color: var(--muted); cursor: pointer; border-radius: 6px;
+    padding: .25em .7em; font-size: .75rem;
+    transition: border-color .15s, color .15s;
+    margin-left: .3rem;
+  }
+  .btn-sm:hover { border-color: var(--accent); color: var(--text); }
+
+  /* ── Auto refresh indicator ── */
+  .auto-info {
+    font-size: .75rem; color: var(--muted);
+    display: flex; align-items: center; gap: .5rem;
+  }
+  .auto-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--success);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  .ip-masked { font-family: monospace; font-size: .8rem; color: var(--muted); }
+  .ua-cell   { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="brand">🎛️ Radio Admin — Ance Radio</span>
+  <div class="nav-links">
+    <a href="/">Home</a>
+    <a href="radio.html">Player</a>
+    <a href="tv_admin.html">TV Admin</a>
+    <button class="refresh-btn" onclick="refresh()">⟳ Refresh</button>
+  </div>
+</nav>
+
+<div class="page">
+  <h1>📻 Ance Radio — Admin</h1>
+  <p class="subtitle">Icecast2 live statistics &amp; listener management</p>
+
+  <!-- Error banner -->
+  <div class="error-banner" id="errBanner"></div>
+
+  <!-- Stat cards -->
+  <div class="stat-grid" id="statGrid">
+    <div class="stat-card warn">
+      <div class="stat-label">Live Listeners</div>
+      <div class="stat-value" id="statListeners">—</div>
+    </div>
+    <div class="stat-card warn">
+      <div class="stat-label">Peak Listeners</div>
+      <div class="stat-value" id="statPeak">—</div>
+    </div>
+    <div class="stat-card neu">
+      <div class="stat-label">Bitrate</div>
+      <div class="stat-value" id="statBitrate" style="font-size:1.3rem;padding-top:.4rem">—</div>
+    </div>
+    <div class="stat-card neu">
+      <div class="stat-label">Mount Points</div>
+      <div class="stat-value" id="statMounts">—</div>
+    </div>
+    <div class="stat-card neu">
+      <div class="stat-label">Server</div>
+      <div class="stat-value" id="statServer" style="font-size:.9rem;padding-top:.7rem">—</div>
+    </div>
+    <div class="stat-card neu">
+      <div class="stat-label">Now Playing</div>
+      <div class="stat-value" id="statNow" style="font-size:.75rem;padding-top:.7rem;font-weight:600;color:var(--accent2)">—</div>
+    </div>
+  </div>
+
+  <!-- Mount points -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">🔌 Mount Points</span>
+      <div class="auto-info"><div class="auto-dot"></div> Auto-refresh 10 s</div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Mount</th>
+            <th>Listeners</th>
+            <th>Peak</th>
+            <th>Bitrate</th>
+            <th>Genre</th>
+            <th>Started</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="mountTable">
+          <tr><td colspan="8" class="empty">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Active listeners -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">👥 Active Listeners</span>
+      <select id="mountSelect" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:.3em .6em;font-size:.8rem;">
+        <option value="/stream">/stream</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>IP Address</th>
+            <th>Connected</th>
+            <th>User Agent</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="listenersTable">
+          <tr><td colspan="5" class="empty">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Now playing info -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">🎵 Now Playing (stream_playlist.py)</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Title</th><th>Artist</th><th>Type</th><th>Updated</th></tr>
+        </thead>
+        <tbody id="npTable">
+          <tr><td colspan="4" class="empty">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const REFRESH_MS = 10000;
+
+  async function loadStats() {
+    try {
+      const r = await fetch('/api/icecast/stats');
+      const d = await r.json();
+
+      if (d.error) { showError('Icecast unreachable: ' + d.error); return; }
+      hideError();
+
+      const sources = d.sources || [];
+      const total   = sources.reduce((s, x) => s + x.listeners, 0);
+      const peak    = sources.reduce((s, x) => s + x.listener_peak, 0);
+      const first   = sources[0] || {};
+
+      document.getElementById('statListeners').textContent = total;
+      document.getElementById('statPeak').textContent      = peak;
+      document.getElementById('statBitrate').textContent   = first.bitrate ? first.bitrate + ' kbps' : 'n/a';
+      document.getElementById('statMounts').textContent    = sources.length;
+      document.getElementById('statServer').textContent    = d.server_id || 'Icecast';
+      document.getElementById('statNow').textContent       = first.title || '—';
+
+      // Mount table
+      const mb = document.getElementById('mountTable');
+      if (!sources.length) {
+        mb.innerHTML = '<tr><td colspan="8" class="empty">No active mount points</td></tr>';
+      } else {
+        mb.innerHTML = sources.map(s => `
+          <tr>
+            <td><code style="font-size:.8rem;color:var(--accent)">${esc(s.mount)}</code></td>
+            <td><strong>${s.listeners}</strong></td>
+            <td>${s.listener_peak}</td>
+            <td>${s.bitrate ? s.bitrate + ' k' : '—'}</td>
+            <td>${esc(s.genre) || '—'}</td>
+            <td style="font-size:.75rem;color:var(--muted)">${esc(s.stream_start) || '—'}</td>
+            <td><span class="badge ${s.listeners >= 0 ? 'green' : 'grey'}">Active</span></td>
+            <td>
+              <button class="btn-sm" onclick="loadListeners('${esc(s.mount)}')">👥 Listeners</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Repopulate mount select
+      const sel = document.getElementById('mountSelect');
+      sel.innerHTML = sources.map(s =>
+        `<option value="${esc(s.mount)}">${esc(s.mount)}</option>`
+      ).join('') || '<option value="/stream">/stream</option>';
+
+    } catch (e) {
+      showError('Failed to fetch stats: ' + e.message);
+    }
+  }
+
+  async function loadListeners(mount) {
+    mount = mount || document.getElementById('mountSelect').value;
+    const tb = document.getElementById('listenersTable');
+    tb.innerHTML = '<tr><td colspan="5" class="empty">Loading…</td></tr>';
+    try {
+      const r = await fetch('/api/icecast/clients?mount=' + encodeURIComponent(mount));
+      const d = await r.json();
+
+      if (d.error) {
+        // Check if it's a "source does not exist" error
+        if (d.error.includes('Source does not exist') || d.error.includes('does not exist')) {
+          tb.innerHTML = `<tr><td colspan="5" class="empty" style="color:var(--muted)">
+            ⚠️ No active stream on mount <code>${esc(mount)}</code><br>
+            <small style="margin-top:.5rem;display:block">Start <code>stream_audio.py</code> to begin broadcasting</small>
+          </td></tr>`;
+        } else {
+          tb.innerHTML = `<tr><td colspan="5" class="empty" style="color:var(--danger)">${esc(d.error)}</td></tr>`;
+        }
+        return;
+      }
+      const ls = d.listeners || [];
+      if (!ls.length) {
+        tb.innerHTML = '<tr><td colspan="5" class="empty">No active listeners</td></tr>';
+        return;
+      }
+      tb.innerHTML = ls.map((l, i) => `
+        <tr>
+          <td style="color:var(--muted)">${i + 1}</td>
+          <td class="ip-masked">${maskIp(l.ip)}</td>
+          <td>${fmtSecs(parseInt(l.connected || 0))}</td>
+          <td class="ua-cell" title="${esc(l.user_agent)}">${esc(l.user_agent) || '—'}</td>
+          <td>
+            <button class="btn-kick" onclick="kickListener('${esc(mount)}','${esc(l.id)}',this)">
+              Kick
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    } catch (e) {
+      tb.innerHTML = `<tr><td colspan="5" class="empty" style="color:var(--danger)">Error: ${esc(e.message)}</td></tr>`;
+    }
+  }
+
+  async function kickListener(mount, id, btn) {
+    btn.disabled = true;
+    btn.textContent = '…';
+    try {
+      const r = await fetch(`/api/icecast/kick?mount=${encodeURIComponent(mount)}&id=${encodeURIComponent(id)}`);
+      const d = await r.json();
+      if (d.success) {
+        btn.closest('tr').style.opacity = '.4';
+        btn.textContent = 'Kicked';
+      } else {
+        btn.textContent = 'Error';
+        btn.disabled = false;
+      }
+    } catch (e) {
+      btn.textContent = 'Error';
+      btn.disabled = false;
+    }
+  }
+
+  async function loadNowPlaying() {
+    try {
+      const r = await fetch('/api/now_playing?type=audio');
+      const d = await r.json();
+      const t = d.updated_at ? new Date(d.updated_at * 1000).toLocaleString() : '—';
+      document.getElementById('npTable').innerHTML = `
+        <tr>
+          <td>${esc(d.title || '—')}</td>
+          <td>${esc(d.artist || '—')}</td>
+          <td><span class="badge ${d.type === 'video' ? 'orange' : 'green'}">${esc(d.type || '—')}</span></td>
+          <td style="font-size:.75rem;color:var(--muted)">${t}</td>
+        </tr>
+      `;
+    } catch (_) {}
+  }
+
+  function refresh() {
+    loadStats();
+    loadListeners();
+    loadNowPlaying();
+  }
+
+  // Helpers
+  function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function maskIp(ip) {
+    // Return full IP address without masking
+    return ip || '—';
+  }
+  function fmtSecs(s) {
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return h ? `${h}h ${m}m` : m ? `${m}m ${sec}s` : `${sec}s`;
+  }
+  function showError(msg) {
+    const b = document.getElementById('errBanner');
+    b.textContent = '⚠ ' + msg; b.classList.add('visible');
+  }
+  function hideError() { document.getElementById('errBanner').classList.remove('visible'); }
+
+  document.getElementById('mountSelect').addEventListener('change', () => loadListeners());
+
+  // Init + auto-refresh
+  refresh();
+  setInterval(refresh, REFRESH_MS);
+</script>
+</body>
+</html>

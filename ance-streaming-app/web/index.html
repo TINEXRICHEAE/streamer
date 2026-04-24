@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ance Streaming</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --radio-clr : #FF6B35;
+    --tv-clr    : #00D4FF;
+    --bg        : #0d0d14;
+    --surface   : #16161f;
+    --border    : #252535;
+    --text      : #e0e0ef;
+    --muted     : #7070a0;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  header { text-align: center; margin-bottom: 3rem; }
+  header .logo { font-size: 2.4rem; font-weight: 800; letter-spacing: -1px; }
+  header .logo span.r { color: var(--radio-clr); }
+  header .logo span.t { color: var(--tv-clr); }
+  header p { color: var(--muted); margin-top: .5rem; font-size: .95rem; }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.5rem;
+    width: 100%;
+    max-width: 900px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem 1.5rem;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    transition: transform .15s, box-shadow .15s, border-color .15s;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px #0006;
+  }
+  .card.radio { border-color: #FF6B3540; }
+  .card.radio:hover { border-color: var(--radio-clr); box-shadow: 0 12px 40px #FF6B3520; }
+  .card.tv    { border-color: #00D4FF40; }
+  .card.tv:hover    { border-color: var(--tv-clr);    box-shadow: 0 12px 40px #00D4FF20; }
+  .card.admin { border-color: #ffffff20; }
+  .card.admin:hover { border-color: #ffffff60; }
+
+  .card-icon {
+    font-size: 2.8rem;
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card.radio .card-icon { background: #FF6B3520; }
+  .card.tv    .card-icon { background: #00D4FF20; }
+  .card.admin .card-icon { background: #ffffff12; }
+
+  .card-title { font-size: 1.1rem; font-weight: 700; }
+  .card-desc  { font-size: .82rem; color: var(--muted); text-align: center; line-height: 1.5; }
+
+  .badge {
+    font-size: .7rem; font-weight: 600; letter-spacing: .5px;
+    padding: .2em .7em; border-radius: 999px;
+    text-transform: uppercase;
+  }
+  .badge.listener { background: #FF6B3520; color: var(--radio-clr); }
+  .badge.viewer   { background: #00D4FF20; color: var(--tv-clr); }
+  .badge.admin-b  { background: #ffffff12; color: #aaa; }
+
+  footer {
+    margin-top: 4rem;
+    color: var(--muted);
+    font-size: .8rem;
+    text-align: center;
+  }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: var(--text); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="r">Ance</span>
+    <span style="color:#555"> · </span>
+    <span class="t">Streaming</span>
+  </div>
+  <p>Live Radio &amp; TV Broadcasting Platform</p>
+</header>
+
+<div class="cards">
+
+  <a href="radio.html" class="card radio">
+    <div class="card-icon">📻</div>
+    <span class="badge listener">Listener</span>
+    <div class="card-title">Ance Radio</div>
+    <div class="card-desc">Live audio stream — tune in to music and voice broadcasts.</div>
+  </a>
+
+  <a href="tv.html" class="card tv">
+    <div class="card-icon">📺</div>
+    <span class="badge viewer">Viewer</span>
+    <div class="card-title">Ance TV</div>
+    <div class="card-desc">Live video stream — watch live video programming.</div>
+  </a>
+
+  <a href="radio_admin.html" class="card admin">
+    <div class="card-icon">🎛️</div>
+    <span class="badge admin-b">Admin</span>
+    <div class="card-title">Radio Admin</div>
+    <div class="card-desc">Manage Icecast mount points, listeners and stream metadata.</div>
+  </a>
+
+  <a href="tv_admin.html" class="card admin">
+    <div class="card-icon">🖥️</div>
+    <span class="badge admin-b">Admin</span>
+    <div class="card-title">TV Admin</div>
+    <div class="card-desc">Monitor HLS stream segments, status and now-playing info.</div>
+  </a>
+
+</div>
+
+<footer>
+  <p>Ance Streaming &mdash; dev server on <a href="http://localhost:9000">localhost:9000</a></p>
+</footer>
+
+</body>
+</html>

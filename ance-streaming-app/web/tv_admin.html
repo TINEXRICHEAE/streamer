@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ance TV — Admin</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --accent  : #00D4FF;
+    --accent2 : #00a8cc;
+    --bg      : #07090d;
+    --surface : #0c0f18;
+    --surface2: #12162a;
+    --border  : #1a2040;
+    --text    : #dde8f0;
+    --muted   : #4060a0;
+    --danger  : #ef5350;
+    --success : #66bb6a;
+    --warn    : #ffa726;
+  }
+
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ── Nav ── */
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: .8rem 1.5rem;
+    background: #07090dee; backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  nav .brand { font-weight: 800; font-size: 1rem; color: var(--accent); }
+  nav .nav-links a {
+    color: var(--muted); text-decoration: none; font-size: .85rem; margin-left: 1.2rem;
+    transition: color .15s;
+  }
+  nav .nav-links a:hover { color: var(--text); }
+  .refresh-btn {
+    background: none; border: 1px solid var(--border);
+    color: var(--muted); cursor: pointer; border-radius: 6px;
+    padding: .3em .9em; font-size: .8rem;
+    transition: border-color .15s, color .15s;
+    margin-left: 1.2rem;
+  }
+  .refresh-btn:hover { border-color: var(--accent); color: var(--text); }
+
+  /* ── Layout ── */
+  .page { max-width: 1100px; margin: 0 auto; padding: 2rem 1.2rem; }
+
+  h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: .25rem; }
+  .subtitle { color: var(--muted); font-size: .85rem; }
+
+  /* ── Stat cards ── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 1rem; margin: 1.8rem 0;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.1rem 1rem;
+  }
+  .stat-label { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+  .stat-value { font-size: 2rem; font-weight: 800; margin-top: .3rem; }
+  .stat-card.active .stat-value { color: var(--success); }
+  .stat-card.info   .stat-value { color: var(--accent); }
+  .stat-card.warn   .stat-value { color: var(--warn); }
+  .stat-card.neu    .stat-value { color: var(--text); }
+
+  /* ── Sections ── */
+  .section { margin-top: 2.2rem; }
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: .8rem;
+  }
+  .section-title { font-size: 1rem; font-weight: 700; }
+  .auto-info { font-size: .75rem; color: var(--muted); display: flex; align-items: center; gap: .5rem; }
+  .auto-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* ── Tables ── */
+  .table-wrap { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { background: var(--surface2); }
+  th {
+    text-align: left; font-size: .72rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .5px;
+    color: var(--muted); padding: .75rem 1rem;
+  }
+  td { padding: .7rem 1rem; font-size: .85rem; border-top: 1px solid var(--border); }
+  tr:hover td { background: var(--surface2); }
+  .empty { padding: 2.5rem; text-align: center; color: var(--muted); font-size: .85rem; }
+
+  /* ── Badges ── */
+  .badge {
+    display: inline-block; font-size: .68rem; font-weight: 600;
+    padding: .2em .7em; border-radius: 999px;
+  }
+  .badge.green  { background: #66bb6a20; color: var(--success); }
+  .badge.blue   { background: #00D4FF20; color: var(--accent); }
+  .badge.orange { background: #ffa72620; color: var(--warn); }
+  .badge.red    { background: #ef535020; color: var(--danger); }
+  .badge.grey   { background: #ffffff14; color: #6688aa; }
+
+  /* ── HLS stream preview panel ── */
+  .stream-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px; padding: 1.5rem;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;
+  }
+  @media (max-width: 600px) { .stream-panel { grid-template-columns: 1fr; } }
+
+  .panel-group label {
+    display: block; font-size: .72rem; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .6px; margin-bottom: .4rem;
+  }
+  .panel-value { font-size: .95rem; font-weight: 600; word-break: break-all; }
+  .panel-value a { color: var(--accent); text-decoration: none; }
+  .panel-value a:hover { text-decoration: underline; }
+  .panel-value.mono { font-family: monospace; font-size: .85rem; color: #aac4d0; }
+
+  /* ── Segment progress ── */
+  .seg-bar-wrap { margin-top: .6rem; }
+  .seg-bar-bg {
+    height: 6px; border-radius: 3px;
+    background: var(--border); overflow: hidden;
+  }
+  .seg-bar-fill {
+    height: 100%; border-radius: 3px;
+    background: var(--accent);
+    transition: width .4s;
+  }
+  .seg-count { font-size: .72rem; color: var(--muted); margin-top: .3rem; }
+
+  /* ── Error banner ── */
+  .error-banner {
+    background: #ef535014; border: 1px solid #ef535040;
+    border-radius: 8px; padding: .75rem 1rem; margin-bottom: 1rem;
+    font-size: .83rem; color: #ef9090; display: none;
+  }
+  .error-banner.visible { display: block; }
+
+  /* ── Pipeline diagram ── */
+  .pipeline {
+    display: flex; align-items: center; gap: 0;
+    margin: 1rem 0; flex-wrap: wrap; gap: .5rem;
+  }
+  .pipe-node {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: .5rem .9rem;
+    font-size: .8rem; text-align: center;
+  }
+  .pipe-arrow { color: var(--muted); font-size: 1.2rem; padding: 0 .2rem; }
+  .pipe-node.active { border-color: var(--accent); color: var(--accent); }
+  .pipe-node.inactive { opacity: .4; }
+
+  code { background: var(--surface2); padding: .1em .4em; border-radius: 4px; font-size: .82em; }
+  .ip-masked { font-family: monospace; font-size: .8rem; color: var(--muted); }
+  .ua-cell   { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .btn-kick {
+    background: none; border: 1px solid #ef535040;
+    color: var(--danger); cursor: pointer; border-radius: 6px;
+    padding: .25em .7em; font-size: .75rem;
+    transition: background .15s, border-color .15s;
+  }
+  .btn-kick:hover { background: #ef535018; border-color: var(--danger); }
+  .btn-kick:disabled { opacity: .35; cursor: default; }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="brand">🖥️ TV Admin — Ance TV</span>
+  <div class="nav-links">
+    <a href="/">Home</a>
+    <a href="tv.html">Player</a>
+    <a href="radio_admin.html">Radio Admin</a>
+    <button class="refresh-btn" onclick="refresh()">⟳ Refresh</button>
+  </div>
+</nav>
+
+<div class="page">
+  <h1>📺 Ance TV — Admin</h1>
+  <p class="subtitle">HLS stream status &amp; now-playing management</p>
+
+  <!-- Error banner -->
+  <div class="error-banner" id="errBanner"></div>
+
+  <!-- Pipeline -->
+  <div class="section">
+    <div class="section-title" style="margin-bottom:.7rem">Signal Pipeline</div>
+    <div class="pipeline" id="pipeline">
+      <div class="pipe-node" id="pn-source">📁 Media / Camera</div>
+      <span class="pipe-arrow">→</span>
+      <div class="pipe-node" id="pn-ffmpeg">FFmpeg / OBS</div>
+      <span class="pipe-arrow">→</span>
+      <div class="pipe-node" id="pn-hls">HLS Segments</div>
+      <span class="pipe-arrow">→</span>
+      <div class="pipe-node" id="pn-server">serve.py :9000</div>
+      <span class="pipe-arrow">→</span>
+      <div class="pipe-node" id="pn-browser">📺 Browser</div>
+    </div>
+  </div>
+
+  <!-- Stat cards -->
+  <div class="stat-grid">
+    <div class="stat-card" id="scStatus">
+      <div class="stat-label">Stream Status</div>
+      <div class="stat-value" id="svStatus">—</div>
+    </div>
+    <div class="stat-card info">
+      <div class="stat-label">HLS Segments</div>
+      <div class="stat-value" id="svSegments">—</div>
+    </div>
+    <div class="stat-card neu">
+      <div class="stat-label">Now Playing</div>
+      <div class="stat-value" id="svNow" style="font-size:.85rem;font-weight:600;padding-top:.5rem">—</div>
+    </div>
+    <div class="stat-card neu">
+      <div class="stat-label">Media Type</div>
+      <div class="stat-value" id="svType" style="font-size:1.2rem;padding-top:.3rem">—</div>
+    </div>
+    <div class="stat-card neu">
+      <div class="stat-label">Artist</div>
+      <div class="stat-value" id="svArtist" style="font-size:.85rem;font-weight:600;padding-top:.5rem">—</div>
+    </div>
+    <div class="stat-card neu">
+      <div class="stat-label">Last Updated</div>
+      <div class="stat-value" id="svUpdate" style="font-size:.72rem;font-weight:600;padding-top:.7rem;line-height:1.3">—</div>
+    </div>
+  </div>
+
+  <!-- HLS stream details -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">📡 HLS Stream Details</span>
+      <div class="auto-info"><div class="auto-dot"></div> Auto-refresh 5 s</div>
+    </div>
+    <div class="stream-panel">
+      <div class="panel-group">
+        <label>Playlist URL</label>
+        <div class="panel-value" id="ppPlaylist">—</div>
+      </div>
+      <div class="panel-group">
+        <label>HLS Directory</label>
+        <div class="panel-value mono" id="ppDir">—</div>
+      </div>
+      <div class="panel-group">
+        <label>Segment Count</label>
+        <div class="seg-bar-wrap">
+          <div class="seg-bar-bg"><div class="seg-bar-fill" id="segBarFill" style="width:0%"></div></div>
+          <div class="seg-count" id="segCount">0 of 5 segments (HLS list size)</div>
+        </div>
+      </div>
+      <div class="panel-group">
+        <label>Preview</label>
+        <div class="panel-value" id="ppPreview">
+          <a href="/tv.html" target="_blank">Open Ance TV player ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <!-- Active Streamers -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">🎙️📹 Active Streamers</span>
+      <div class="auto-info"><div class="auto-dot"></div> Auto-refresh 5 s</div>
+    </div>
+    <div class="stream-panel" id="streamersPanel">
+      <!-- Audio streamer -->
+      <div class="panel-group">
+        <label>Audio Streamer <span id="ssAudioLabel" class="badge grey">Checking…</span></label>
+        <div class="panel-value" id="ssAudioTrack">—</div>
+        <div class="panel-value" id="ssAudioMeta" style="font-size:.8rem;color:var(--muted);margin-top:.3rem">—</div>
+        <div style="margin-top:.6rem">
+          <a href="radio_admin.html" class="btn-sm" style="text-decoration:none;display:inline-block">🎛️ Radio Admin</a>
+          <a href="radio.html" class="btn-sm" style="text-decoration:none;display:inline-block;margin-left:.3rem">📻 Open Player</a>
+        </div>
+      </div>
+      <!-- Video streamer -->
+      <div class="panel-group">
+        <label>Video Streamer <span id="ssVideoLabel" class="badge grey">Checking…</span></label>
+        <div class="panel-value" id="ssVideoTrack">—</div>
+        <div class="panel-value" id="ssVideoMeta" style="font-size:.8rem;color:var(--muted);margin-top:.3rem">—</div>
+        <div style="margin-top:.6rem">
+          <a href="tv.html" class="btn-sm" style="text-decoration:none;display:inline-block">📺 Open Player</a>
+          <button class="btn-sm" onclick="refresh()" style="margin-left:.3rem">⟳ Refresh Status</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active viewers -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">👥 Active Viewers</span>
+      <div class="auto-info"><div class="auto-dot"></div> Auto-refresh 5 s</div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>IP Address</th>
+            <th>Connected</th>
+            <th>Last Seen</th>
+            <th>Requests</th>
+            <th>User Agent</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="viewersTable">
+          <tr><td colspan="7" class="empty">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Upcoming: Live input sources -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">📥 Planned Live Input Sources</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Input</th><th>Tool</th><th>Output</th><th>Status</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>🎙️ Microphone / Line-in</td>
+            <td><code>BUTT</code> (Broadcast Using This Tool)</td>
+            <td>Icecast2 <code>/stream</code></td>
+            <td><span class="badge grey">Planned</span></td>
+            <td>Replaces MP3 file playback for live radio</td>
+          </tr>
+          <tr>
+            <td>📷 Webcam / Capture Card</td>
+            <td><code>OBS Studio</code></td>
+            <td>HLS segments → <code>~/hls/</code></td>
+            <td><span class="badge grey">Planned</span></td>
+            <td>OBS Custom RTMP or FFmpeg HLS output</td>
+          </tr>
+          <tr>
+            <td>📁 Media Files</td>
+            <td><code>stream_playlist.py</code></td>
+            <td>Icecast2 (audio) + HLS (video)</td>
+            <td><span class="badge green">Active</span></td>
+            <td>Current dev mode — media/audio/ &amp; media/video/</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Now Playing history (stream) -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-title">🎬 Now Playing (stream_playlist.py)</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Title</th><th>Artist</th><th>Type</th><th>HLS URL</th><th>Updated</th></tr>
+        </thead>
+        <tbody id="npTable">
+          <tr><td colspan="5" class="empty">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const REFRESH_MS = 5000;
+  const HLS_LIST_SIZE = 5;
+
+  async function loadHlsStatus() {
+    try {
+      const r = await fetch('/api/hls/status');
+      const d = await r.json();
+      hideError();
+
+      const active = d.active;
+      const segs   = d.segments || 0;
+
+      // Status card
+      const sc = document.getElementById('scStatus');
+      sc.className = 'stat-card ' + (active ? 'active' : 'warn');
+      document.getElementById('svStatus').textContent  = active ? 'Live ●' : 'Offline ○';
+      document.getElementById('svSegments').textContent = segs;
+
+      // Details panel
+      if (d.playlist_url) {
+        document.getElementById('ppPlaylist').innerHTML =
+          `<a href="${d.playlist_url}" target="_blank">${d.playlist_url} ↗</a>`;
+      } else {
+        document.getElementById('ppPlaylist').textContent = 'No active playlist';
+      }
+      document.getElementById('ppDir').textContent = d.hls_dir || '~/hls';
+
+      // Segment bar
+      const pct = Math.min(100, Math.round((segs / HLS_LIST_SIZE) * 100));
+      document.getElementById('segBarFill').style.width = pct + '%';
+      document.getElementById('segCount').textContent =
+        `${segs} of ${HLS_LIST_SIZE} segments`;
+
+      // Pipeline nodes
+      setPipeNode('pn-hls',    active);
+      setPipeNode('pn-server', active);
+      setPipeNode('pn-browser',active);
+
+    } catch (e) {
+      showError('HLS status fetch failed: ' + e.message);
+    }
+  }
+
+  async function loadNowPlaying() {
+    try {
+      const r = await fetch('/api/now_playing?type=video');
+      const d = await r.json();
+
+      document.getElementById('svNow').textContent   = d.title  || '—';
+      document.getElementById('svArtist').textContent = d.artist || '—';
+      document.getElementById('svType').textContent  = d.type === 'video' ? '🎬 Video' : '🎵 Audio';
+
+      const t = d.updated_at ? new Date(d.updated_at * 1000) : null;
+      document.getElementById('svUpdate').textContent = t ? t.toLocaleString() : '—';
+
+      const isVideo = d.type === 'video';
+      setPipeNode('pn-ffmpeg', true);
+      setPipeNode('pn-source', true);
+
+      const tb = document.getElementById('npTable');
+      const hls = d.hls_url
+        ? `<a href="${esc(d.hls_url)}" target="_blank" style="color:var(--accent)">${esc(d.hls_url)}</a>`
+        : '—';
+      const typeClass = isVideo ? 'blue' : 'green';
+      tb.innerHTML = `
+        <tr>
+          <td>${esc(d.title  || '—')}</td>
+          <td>${esc(d.artist || '—')}</td>
+          <td><span class="badge ${typeClass}">${esc(d.type || '—')}</span></td>
+          <td>${hls}</td>
+          <td style="font-size:.75rem;color:var(--muted)">${t ? t.toLocaleString() : '—'}</td>
+        </tr>
+      `;
+    } catch (_) {}
+  }
+
+  function refresh() { loadHlsStatus(); loadNowPlaying(); loadStreamerStatus(); loadViewers(); }
+
+  // Helpers
+  function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function showError(msg) { const b = document.getElementById('errBanner'); b.textContent='⚠ '+msg; b.classList.add('visible'); }
+  function hideError()    { document.getElementById('errBanner').classList.remove('visible'); }
+  function setPipeNode(id, active) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.className = 'pipe-node ' + (active ? 'active' : 'inactive');
+  }
+
+  refresh();
+  setInterval(refresh, REFRESH_MS);
+
+  async function loadStreamerStatus() {
+    try {
+      const r = await fetch('/api/streamers/status');
+      const d = await r.json();
+
+      // Audio
+      const au = d.audio || {};
+      const auActive = au.active;
+      const auLabel = document.getElementById('ssAudioLabel');
+      auLabel.className = 'badge ' + (auActive ? 'green' : 'red');
+      auLabel.textContent = auActive ? 'Active' : 'Offline';
+      document.getElementById('ssAudioTrack').textContent = au.title || '—';
+      document.getElementById('ssAudioMeta').textContent =
+        (au.artist ? au.artist + ' · ' : '') + (auActive ? 'Updated ' + fmtSecs(Math.round(au.age_seconds || 0)) + ' ago' : 'No recent update');
+
+      // Video
+      const vi = d.video || {};
+      const viActive = vi.active;
+      const viLabel = document.getElementById('ssVideoLabel');
+      viLabel.className = 'badge ' + (viActive ? 'green' : 'red');
+      viLabel.textContent = viActive ? 'Active' : 'Offline';
+      document.getElementById('ssVideoTrack').textContent = vi.title || '—';
+      document.getElementById('ssVideoMeta').textContent =
+        (vi.artist ? vi.artist + ' · ' : '') + (viActive ? 'Updated ' + fmtSecs(Math.round(vi.age_seconds || 0)) + ' ago' : 'No recent update');
+
+      // Update pipeline source node based on video streamer
+      setPipeNode('pn-source', viActive);
+      setPipeNode('pn-ffmpeg', viActive);
+
+    } catch (e) {
+      console.error('Streamer status fetch failed:', e);
+    }
+  }
+
+  async function loadViewers() {
+    try {
+      const r = await fetch('/api/hls/viewers');
+      const d = await r.json();
+      const tb = document.getElementById('viewersTable');
+      
+      if (!d.viewers || d.viewers.length === 0) {
+        tb.innerHTML = '<tr><td colspan="7" class="empty">No active viewers</td></tr>';
+        return;
+      }
+
+      tb.innerHTML = d.viewers.map((v, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td class="ip-masked">${esc(v.ip)}</td>
+          <td>${fmtSecs(v.connected)}</td>
+          <td>${fmtSecs(v.last_seen)} ago</td>
+          <td>${v.requests}</td>
+          <td class="ua-cell" title="${esc(v.user_agent)}">${esc(v.user_agent || '—')}</td>
+          <td><button class="btn-kick" onclick="kickViewer('${esc(v.ip)}')">Kick</button></td>
+        </tr>
+      `).join('');
+    } catch (e) {
+      console.error('Viewers fetch failed:', e);
+      document.getElementById('viewersTable').innerHTML = 
+        '<tr><td colspan="7" class="empty">Failed to load viewers</td></tr>';
+    }
+  }
+
+  async function kickViewer(ip) {
+    if (!confirm(`Kick viewer ${ip}?`)) return;
+    try {
+      await fetch(`/api/hls/kick?ip=${encodeURIComponent(ip)}`);
+      loadViewers();
+    } catch (e) {
+      alert('Kick failed: ' + e.message);
+    }
+  }
+
+  function fmtSecs(s) {
+    if (s < 60) return s + 's';
+    const m = Math.floor(s / 60);
+    if (m < 60) return m + 'm';
+    const h = Math.floor(m / 60);
+    return h + 'h ' + (m % 60) + 'm';
+  }
+
+</script>
+</body>
+</html>

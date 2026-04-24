@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ance Radio — Live</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --accent  : #FF6B35;
+    --accent2 : #FFa060;
+    --bg      : #0d0a07;
+    --surface : #1a1208;
+    --surface2: #22180d;
+    --border  : #332210;
+    --text    : #f0e8df;
+    --muted   : #998070;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background-image: radial-gradient(ellipse at 50% 0%, #FF6B3512 0%, transparent 70%);
+  }
+
+  /* ── Nav ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: .8rem 1.5rem;
+    background: #0d0a07cc; backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    z-index: 100;
+  }
+  nav .brand { font-weight: 800; font-size: 1rem; color: var(--accent); letter-spacing: -.3px; }
+  nav .nav-links a {
+    color: var(--muted); text-decoration: none; font-size: .85rem; margin-left: 1.2rem;
+    transition: color .15s;
+  }
+  nav .nav-links a:hover { color: var(--text); }
+
+  /* ── Player card ── */
+  .player-card {
+    width: 100%; max-width: 420px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 2.5rem 2rem;
+    display: flex; flex-direction: column; align-items: center; gap: 1.5rem;
+    margin-top: 4rem;
+    box-shadow: 0 32px 80px #0008;
+  }
+
+  /* ── Visualizer ── */
+  .visualizer {
+    display: flex; align-items: flex-end; gap: 4px;
+    height: 56px;
+  }
+  .bar {
+    width: 5px; border-radius: 3px;
+    background: var(--accent);
+    animation: none;
+    height: 4px;
+    transition: height .1s;
+  }
+  .bar:nth-child(odd)  { background: var(--accent); }
+  .bar:nth-child(even) { background: var(--accent2); }
+
+  @keyframes eq0 { 0%,100%{height:6px}  50%{height:44px} }
+  @keyframes eq1 { 0%,100%{height:10px} 50%{height:52px} }
+  @keyframes eq2 { 0%,100%{height:14px} 50%{height:38px} }
+  @keyframes eq3 { 0%,100%{height:8px}  50%{height:48px} }
+  @keyframes eq4 { 0%,100%{height:20px} 50%{height:30px} }
+
+  .playing .bar:nth-child(5n+1) { animation: eq0 .6s ease-in-out infinite alternate; }
+  .playing .bar:nth-child(5n+2) { animation: eq1 .8s ease-in-out infinite alternate; }
+  .playing .bar:nth-child(5n+3) { animation: eq2 .5s ease-in-out infinite alternate; }
+  .playing .bar:nth-child(5n+4) { animation: eq3 .9s ease-in-out infinite alternate; }
+  .playing .bar:nth-child(5n+5) { animation: eq4 .7s ease-in-out infinite alternate; }
+
+  /* ── On Air badge ── */
+  .on-air {
+    display: flex; align-items: center; gap: .5rem;
+    font-size: .75rem; font-weight: 700; letter-spacing: .8px;
+    text-transform: uppercase; color: var(--accent);
+    background: #FF6B3520; padding: .3em .9em; border-radius: 999px;
+    opacity: 0;
+    transition: opacity .3s;
+  }
+  .on-air.visible { opacity: 1; }
+  .on-air-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
+
+  /* ── Now playing ── */
+  .track-info { text-align: center; }
+  .track-title  { font-size: 1.3rem; font-weight: 700; line-height: 1.3; }
+  .track-artist { font-size: .9rem;  color: var(--muted); margin-top: .3rem; }
+
+  /* ── Controls ── */
+  .controls { display: flex; align-items: center; gap: 1.2rem; }
+
+  .btn-play {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: var(--accent);
+    border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+    transition: transform .12s, background .15s;
+    box-shadow: 0 6px 24px #FF6B3540;
+  }
+  .btn-play:hover  { background: var(--accent2); transform: scale(1.06); }
+  .btn-play:active { transform: scale(.96); }
+
+  .btn-mute {
+    background: none; border: 1px solid var(--border);
+    color: var(--muted); cursor: pointer;
+    width: 40px; height: 40px; border-radius: 50%;
+    font-size: 1rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color .15s, color .15s;
+  }
+  .btn-mute:hover { border-color: var(--accent); color: var(--text); }
+
+  /* ── Volume ── */
+  .volume-row {
+    width: 100%; display: flex; align-items: center; gap: .8rem;
+    font-size: .8rem; color: var(--muted);
+  }
+  input[type=range] {
+    flex: 1; -webkit-appearance: none; appearance: none;
+    height: 4px; border-radius: 2px;
+    background: var(--border);
+    cursor: pointer;
+    accent-color: var(--accent);
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--accent); cursor: pointer;
+  }
+
+  /* ── Status ── */
+  .status-bar {
+    width: 100%; display: flex; justify-content: space-between;
+    font-size: .75rem; color: var(--muted);
+    border-top: 1px solid var(--border);
+    padding-top: 1rem;
+  }
+  .conn-dot {
+    display: inline-block;
+    width: 7px; height: 7px; border-radius: 50%;
+    background: #555; margin-right: .4rem;
+    vertical-align: middle;
+  }
+  .conn-dot.ok  { background: #4caf50; }
+  .conn-dot.err { background: #f44336; }
+
+  /* ── Stream info ── */
+  .stream-url {
+    font-size: .72rem; color: var(--muted);
+    background: var(--surface2); padding: .4em .8em;
+    border-radius: 6px; word-break: break-all;
+    text-align: center;
+    width: 100%;
+  }
+  .stream-url a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="brand">📻 Ance Radio</span>
+  <div class="nav-links">
+    <a href="/">Home</a>
+    <a href="tv.html">Ance TV</a>
+    <a href="radio_admin.html">Admin</a>
+  </div>
+</nav>
+
+<div class="player-card">
+
+  <!-- Visualizer -->
+  <div class="visualizer" id="viz">
+    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+  </div>
+
+  <!-- On Air badge -->
+  <div class="on-air" id="onAir">
+    <div class="on-air-dot"></div> On Air
+  </div>
+
+  <!-- Track info -->
+  <div class="track-info">
+    <div class="track-title"  id="title">Ance Radio</div>
+    <div class="track-artist" id="artist">—</div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <button class="btn-mute" id="btnMute" title="Mute/Unmute">🔊</button>
+    <button class="btn-play" id="btnPlay" title="Play/Pause">▶</button>
+  </div>
+
+  <!-- Volume -->
+  <div class="volume-row">
+    <span>🔈</span>
+    <input type="range" id="volume" min="0" max="1" step="0.01" value="0.8">
+    <span>🔊</span>
+  </div>
+
+  <!-- Status -->
+  <div class="status-bar">
+    <span><span class="conn-dot" id="connDot"></span><span id="connLabel">Idle</span></span>
+    <span id="lastUpdate">—</span>
+  </div>
+
+  <!-- Stream URL hint -->
+  <div class="stream-url">
+    Stream: <a href="http://localhost:8000/stream" target="_blank">localhost:8000/stream</a>
+  </div>
+
+</div>
+
+<!-- Hidden audio element -->
+<audio id="audio" preload="none"></audio>
+
+<script>
+  const STREAM_URL = 'http://localhost:8000/stream';
+  const POLL_MS    = 5000;
+
+  const audio    = document.getElementById('audio');
+  const btnPlay  = document.getElementById('btnPlay');
+  const btnMute  = document.getElementById('btnMute');
+  const volRange = document.getElementById('volume');
+  const viz      = document.getElementById('viz');
+  const onAir    = document.getElementById('onAir');
+  const elTitle  = document.getElementById('title');
+  const elArtist = document.getElementById('artist');
+  const connDot  = document.getElementById('connDot');
+  const connLbl  = document.getElementById('connLabel');
+  const lastUpd  = document.getElementById('lastUpdate');
+
+  let playing = false;
+
+  // ── Play / Pause ──────────────────────────────────────────────────────────
+  function play() {
+    audio.src = STREAM_URL + '?t=' + Date.now();
+    audio.volume = parseFloat(volRange.value);
+    audio.play().then(() => {
+      playing = true;
+      btnPlay.textContent = '⏸';
+      viz.classList.add('playing');
+      onAir.classList.add('visible');
+      setConn('ok', 'Live');
+    }).catch(err => {
+      setConn('err', 'Failed — is Icecast running?');
+      console.error(err);
+    });
+  }
+
+  function pause() {
+    audio.pause();
+    audio.src = '';
+    playing = false;
+    btnPlay.textContent = '▶';
+    viz.classList.remove('playing');
+    onAir.classList.remove('visible');
+    setConn('', 'Paused');
+  }
+
+  btnPlay.addEventListener('click', () => playing ? pause() : play());
+
+  // ── Mute ──────────────────────────────────────────────────────────────────
+  btnMute.addEventListener('click', () => {
+    audio.muted = !audio.muted;
+    btnMute.textContent = audio.muted ? '🔇' : '🔊';
+  });
+
+  // ── Volume ────────────────────────────────────────────────────────────────
+  volRange.addEventListener('input', () => { audio.volume = parseFloat(volRange.value); });
+
+  // ── Audio events ──────────────────────────────────────────────────────────
+  audio.addEventListener('error', () => {
+    if (playing) setConn('err', 'Stream error — retrying…');
+  });
+  audio.addEventListener('stalled', () => setConn('err', 'Buffering…'));
+  audio.addEventListener('playing',  () => setConn('ok',  'Live'));
+
+  // ── Now-playing poll ──────────────────────────────────────────────────────
+  async function pollNowPlaying() {
+    try {
+      const r = await fetch('/api/now_playing?type=audio');
+      const d = await r.json();
+      elTitle.textContent  = d.title  || 'Ance Radio';
+      elArtist.textContent = d.artist || '—';
+      const t = new Date(d.updated_at * 1000);
+      lastUpd.textContent  = 'Updated ' + t.toLocaleTimeString();
+    } catch (_) {
+      // server unreachable
+    }
+  }
+
+  setInterval(pollNowPlaying, POLL_MS);
+  pollNowPlaying();
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+  function setConn(state, label) {
+    connDot.className  = 'conn-dot' + (state ? ' ' + state : '');
+    connLbl.textContent = label;
+  }
+</script>
+</body>
+</html>

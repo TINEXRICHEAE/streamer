@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ance TV — Live</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --accent  : #00D4FF;
+    --accent2 : #00a8cc;
+    --bg      : #07090d;
+    --surface : #0c0f18;
+    --surface2: #12162a;
+    --border  : #1a2040;
+    --text    : #dde8f0;
+    --muted   : #5570a0;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    background-image: radial-gradient(ellipse at 50% 0%, #00D4FF0c 0%, transparent 60%);
+  }
+
+  /* ── Nav ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: .8rem 1.5rem;
+    background: #07090dcc; backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    z-index: 100;
+  }
+  nav .brand { font-weight: 800; font-size: 1rem; color: var(--accent); letter-spacing: -.3px; }
+  nav .nav-links a {
+    color: var(--muted); text-decoration: none; font-size: .85rem; margin-left: 1.2rem;
+    transition: color .15s;
+  }
+  nav .nav-links a:hover { color: var(--text); }
+
+  /* ── Main layout ── */
+  main {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center;
+    padding: 5rem 1rem 2rem;
+    gap: 1.2rem;
+  }
+
+  /* ── Video wrapper ── */
+  .video-wrapper {
+    width: 100%; max-width: 900px;
+    background: #000;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    position: relative;
+    aspect-ratio: 16 / 9;
+    box-shadow: 0 24px 80px #00D4FF0a;
+  }
+
+  video {
+    width: 100%; height: 100%;
+    display: block;
+    background: #000;
+  }
+
+  /* ── Overlay (shown when not playing) ── */
+  .overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 1rem;
+    background: linear-gradient(135deg, #07090dcc, #0c0f18cc);
+    backdrop-filter: blur(4px);
+    transition: opacity .3s;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+
+  .overlay-icon { font-size: 3rem; }
+  .overlay-text { color: var(--muted); font-size: .95rem; }
+
+  .btn-start {
+    background: var(--accent); color: #000;
+    border: none; border-radius: 999px;
+    padding: .75em 2em; font-weight: 700; font-size: .95rem;
+    cursor: pointer;
+    transition: background .15s, transform .12s;
+    box-shadow: 0 6px 24px #00D4FF30;
+  }
+  .btn-start:hover  { background: var(--accent2); transform: scale(1.04); }
+  .btn-start:active { transform: scale(.97); }
+
+  /* ── Live badge overlay on video ── */
+  .live-badge {
+    position: absolute; top: 1rem; left: 1rem;
+    background: #e53935ee;
+    color: #fff; font-size: .7rem; font-weight: 700;
+    letter-spacing: .8px; text-transform: uppercase;
+    padding: .25em .8em; border-radius: 4px;
+    display: none; align-items: center; gap: .4rem;
+  }
+  .live-badge.visible { display: flex; }
+  .live-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: #fff;
+    animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* ── Loading spinner on video ── */
+  .spinner {
+    position: absolute; inset: 0;
+    display: none; align-items: center; justify-content: center;
+  }
+  .spinner.visible { display: flex; }
+  .spin-ring {
+    width: 48px; height: 48px; border-radius: 50%;
+    border: 3px solid #ffffff20;
+    border-top-color: var(--accent);
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Info panel ── */
+  .info-panel {
+    width: 100%; max-width: 900px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.2rem 1.5rem;
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 1rem;
+  }
+  .info-left .now-label { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+  .info-left .now-title  { font-size: 1.1rem; font-weight: 700; margin-top: .2rem; }
+  .info-left .now-artist { font-size: .85rem; color: var(--muted); }
+
+  .info-right { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+
+  .status-pill {
+    font-size: .72rem; font-weight: 600; letter-spacing: .4px;
+    padding: .3em .8em; border-radius: 999px;
+    background: var(--surface2); color: var(--muted);
+  }
+  .status-pill.live { background: #e5393520; color: #ef9a9a; }
+
+  /* ── Volume row ── */
+  .ctrl-row {
+    width: 100%; max-width: 900px;
+    display: flex; align-items: center; gap: .8rem;
+    font-size: .8rem; color: var(--muted);
+  }
+  input[type=range] {
+    width: 140px; -webkit-appearance: none; appearance: none;
+    height: 4px; border-radius: 2px;
+    background: var(--border); cursor: pointer; accent-color: var(--accent);
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--accent);
+  }
+  .btn-icon {
+    background: none; border: 1px solid var(--border);
+    color: var(--muted); cursor: pointer;
+    width: 34px; height: 34px; border-radius: 50%; font-size: .9rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color .15s, color .15s;
+  }
+  .btn-icon:hover { border-color: var(--accent); color: var(--text); }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="brand">📺 Ance TV</span>
+  <div class="nav-links">
+    <a href="/">Home</a>
+    <a href="radio.html">Ance Radio</a>
+    <a href="tv_admin.html">Admin</a>
+  </div>
+</nav>
+
+<main>
+
+  <!-- Video player -->
+  <div class="video-wrapper">
+
+    <video id="video" playsinline></video>
+
+    <!-- Overlay (idle state) -->
+    <div class="overlay" id="overlay">
+      <div class="overlay-icon">📺</div>
+      <div class="overlay-text" id="overlayText">Click to watch Ance TV live</div>
+      <button class="btn-start" id="btnStart">▶ &nbsp;Watch Live</button>
+    </div>
+
+    <!-- Live badge -->
+    <div class="live-badge" id="liveBadge">
+      <div class="live-dot"></div> Live
+    </div>
+
+    <!-- Spinner -->
+    <div class="spinner" id="spinner">
+      <div class="spin-ring"></div>
+    </div>
+
+  </div>
+
+  <!-- Now playing info panel -->
+  <div class="info-panel">
+    <div class="info-left">
+      <div class="now-label">Now Playing</div>
+      <div class="now-title"  id="npTitle">Ance TV</div>
+      <div class="now-artist" id="npArtist">—</div>
+    </div>
+    <div class="info-right">
+      <span class="status-pill" id="statusPill">Idle</span>
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="ctrl-row">
+    <button class="btn-icon" id="btnMute" title="Mute/Unmute">🔊</button>
+    <span>Vol</span>
+    <input type="range" id="volume" min="0" max="1" step="0.01" value="0.9">
+    <span id="lastUpd" style="margin-left:auto">—</span>
+  </div>
+
+</main>
+
+<!-- HLS.js -->
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<script>
+  const POLL_MS    = 5000;
+  const video      = document.getElementById('video');
+  const overlay    = document.getElementById('overlay');
+  const overlayTxt = document.getElementById('overlayText');
+  const btnStart   = document.getElementById('btnStart');
+  const liveBadge  = document.getElementById('liveBadge');
+  const spinner    = document.getElementById('spinner');
+  const npTitle    = document.getElementById('npTitle');
+  const npArtist   = document.getElementById('npArtist');
+  const statusPill = document.getElementById('statusPill');
+  const btnMute    = document.getElementById('btnMute');
+  const volRange   = document.getElementById('volume');
+  const lastUpd    = document.getElementById('lastUpd');
+
+  let hls       = null;
+  let playing   = false;
+  let currentUrl = null;
+
+  // ── Controls ──────────────────────────────────────────────────────────────
+  btnMute.addEventListener('click', () => {
+    video.muted = !video.muted;
+    btnMute.textContent = video.muted ? '🔇' : '🔊';
+  });
+  volRange.addEventListener('input', () => { video.volume = parseFloat(volRange.value); });
+
+  // ── Start stream ──────────────────────────────────────────────────────────
+  btnStart.addEventListener('click', () => {
+    if (currentUrl) startHls(currentUrl);
+    else {
+      overlayTxt.textContent = 'No live stream available right now.';
+    }
+  });
+
+  function startHls(src) {
+    overlay.classList.add('hidden');
+    spinner.classList.add('visible');
+    setStatus('Connecting…', '');
+
+    if (hls) { hls.destroy(); hls = null; }
+
+    if (Hls.isSupported()) {
+      hls = new Hls({ liveSyncDurationCount: 3, liveMaxLatencyDurationCount: 5 });
+      hls.loadSource(src);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        video.volume = parseFloat(volRange.value);
+        video.play().catch(() => {});
+      });
+      hls.on(Hls.Events.ERROR, (_, data) => {
+        if (data.fatal) {
+          setStatus('Stream error', 'err');
+          spinner.classList.remove('visible');
+        }
+      });
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      // Safari native HLS
+      video.src = src;
+      video.play().catch(() => {});
+    } else {
+      setStatus('HLS not supported in this browser', 'err');
+      spinner.classList.remove('visible');
+      return;
+    }
+
+    video.addEventListener('playing', onPlaying, { once: false });
+    video.addEventListener('waiting', () => spinner.classList.add('visible'));
+    video.addEventListener('playing', () => spinner.classList.remove('visible'));
+    playing = true;
+  }
+
+  function onPlaying() {
+    spinner.classList.remove('visible');
+    liveBadge.classList.add('visible');
+    setStatus('Live', 'live');
+  }
+
+  function setStatus(label, cls) {
+    statusPill.textContent  = label;
+    statusPill.className    = 'status-pill' + (cls ? ' ' + cls : '');
+  }
+
+  // ── Now-playing poll ──────────────────────────────────────────────────────
+  async function pollNowPlaying() {
+    try {
+      const r = await fetch('/api/now_playing?type=video');
+      const d = await r.json();
+
+      npTitle.textContent  = d.title  || 'Ance TV';
+      npArtist.textContent = d.artist || '—';
+
+      const t = new Date(d.updated_at * 1000);
+      lastUpd.textContent  = 'Updated ' + t.toLocaleTimeString();
+
+      if (d.type === 'video' && d.hls_url) {
+        if (d.hls_url !== currentUrl) {
+          currentUrl = d.hls_url;
+          // If we were already playing, reload the new source
+          if (playing) startHls(currentUrl);
+          else {
+            overlay.classList.remove('hidden');
+            overlayTxt.textContent = 'Live stream ready — click to watch';
+          }
+        }
+      } else {
+        // No video stream active
+        currentUrl = null;
+        if (!playing) {
+          overlayTxt.textContent = 'No video stream active right now.';
+        }
+      }
+    } catch (_) { /* server not yet up */ }
+  }
+
+  setInterval(pollNowPlaying, POLL_MS);
+  pollNowPlaying();
+</script>
+</body>
+</html>
